@@ -23,6 +23,7 @@ import android.app.Activity;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
 import android.app.trust.TrustManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -67,6 +68,9 @@ public class ConfirmDeviceCredentialActivity extends FragmentActivity {
     private static final int CREDENTIAL_MANAGED = 2;
 
     private static final String TAG_BIOMETRIC_FRAGMENT = "fragment";
+
+    private static final String CONFIRM_REMOTE_DEVICE_CREDENTIAL_ACTIVITY_ALIAS =
+            "com.android.settings.ConfirmRemoteDeviceCredentialActivity";
 
     public static class InternalActivity extends ConfirmDeviceCredentialActivity {
     }
@@ -171,6 +175,20 @@ public class ConfirmDeviceCredentialActivity extends FragmentActivity {
         String alternateButton = intent.getStringExtra(
                 KeyguardManager.EXTRA_ALTERNATE_BUTTON_LABEL);
         boolean frp = KeyguardManager.ACTION_CONFIRM_FRP_CREDENTIAL.equals(intent.getAction());
+        boolean remoteValidation =
+                KeyguardManager.ACTION_CONFIRM_REMOTE_DEVICE_CREDENTIAL.equals(intent.getAction());
+
+        // Remote validation must use the alias to avoid bypassing permission checks
+        if (remoteValidation) {
+            final ComponentName componentName = intent.getComponent();
+            if (componentName == null || !CONFIRM_REMOTE_DEVICE_CREDENTIAL_ACTIVITY_ALIAS
+                    .equals(componentName.getClassName())) {
+                Log.w(TAG, "Caller bypassing alias for action: "
+                        + KeyguardManager.ACTION_CONFIRM_REMOTE_DEVICE_CREDENTIAL);
+                finish();
+                return;
+            }
+        }
 
         mUserId = UserHandle.myUserId();
         if (isInternalActivity()) {
