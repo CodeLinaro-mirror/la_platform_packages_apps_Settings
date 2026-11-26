@@ -22,11 +22,13 @@ import android.content.Intent;
 import android.nfc.cardemulation.CardEmulation;
 import android.os.Bundle;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.util.Log;
 
 import com.android.internal.app.AlertActivity;
 import com.android.internal.app.AlertController;
 import com.android.settings.R;
+import com.android.settings.Utils;
 import com.android.settings.nfc.PaymentBackend.PaymentAppInfo;
 import com.android.settings.nfc.PaymentBackend.PaymentInfo;
 
@@ -58,14 +60,9 @@ public final class PaymentDefaultDialog extends AlertActivity implements
         ComponentName component = intent.getParcelableExtra(
                 CardEmulation.EXTRA_SERVICE_COMPONENT);
         String category = intent.getStringExtra(CardEmulation.EXTRA_CATEGORY);
-        UserHandle userHandle = intent.getParcelableExtra(Intent.EXTRA_USER);
-
-        int userId;
-        if (userHandle == null) {
-            userId = UserHandle.myUserId();
-        } else {
-            userId = userHandle.getIdentifier();
-        }
+        UserHandle userHandle = Utils.getSecureTargetUser(getActivityToken(),
+                UserManager.get(this), null /* arguments */, intent.getExtras());
+        int userId = userHandle.getIdentifier();
 
         setResult(RESULT_CANCELED);
         if (!buildDialog(component, category, userId)) {
